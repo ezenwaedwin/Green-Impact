@@ -1,0 +1,370 @@
+# EcoCredit Protocol
+
+## Decentralized Carbon Offset & Land Restoration Token System
+
+A blockchain-based ecosystem token built on the Stacks blockchain that incentivizes environmental restoration through verified carbon sequestration projects. The protocol enables landowners and restoration practitioners to earn tokenized credits (ECRT) for measurable ecological impact.
+
+---
+
+##  Overview
+
+EcoCredit Protocol creates a transparent, verifiable system for rewarding environmental restoration efforts including:
+-  Reforestation projects
+-  Soil regeneration initiatives
+-  Wetland restoration
+-  Biodiversity enhancement
+-  Carbon sequestration activities
+
+---
+
+##  Key Features
+###  GPS-Tracked Projects
+- Precise location tracking with latitude/longitude coordinates
+- Validation of GPS coordinates within valid ranges
+- Geographic transparency for all restoration sites
+
+###  Milestone-Based Verification
+- Multi-stage project tracking
+- Independent verification authorities
+- Reward distribution upon milestone completion
+
+###  Transferable Carbon Credits
+- ERC-20-like token functionality
+- Tradeable carbon offset credits
+- Allowance mechanism for delegated transfers
+
+###  Secure Verification System
+- Role-based access control
+- Authorized verifier registry
+- Contract deployer administrative privileges
+
+---
+
+##  Contract Architecture
+### Token Specifications
+- **Name**: EcoCredit Restoration Token
+- **Symbol**: ECRT
+- **Decimals**: 6
+- **Standard**: Custom fungible token implementation
+
+### Core Components
+#### 1. Token Management
+- Balance tracking for all addresses
+- Transfer functionality with memo support
+- Approval and delegated transfer mechanisms
+
+#### 2. Project Registry
+- Comprehensive project metadata storage
+- Verification status tracking
+- Carbon offset estimation
+- GPS coordinate validation
+
+#### 3. Milestone System
+- Sequential milestone creation
+- Completion verification
+- Automatic token rewards
+
+#### 4. Verifier Administration
+- Authority registration
+- Permission revocation
+- Multi-verifier support
+
+---
+
+##  Smart Contract Functions
+### Read-Only Functions
+
+#### Token Information
+```clarity
+(get-token-name) → Returns: "EcoCredit Restoration Token"
+(get-token-symbol) → Returns: "ECRT"
+(get-token-decimals) → Returns: u6
+(get-total-token-supply) → Returns: Current total supply
+(get-balance-of-address (address)) → Returns: Balance for address
+(get-allowance-for-spender (owner) (spender)) → Returns: Approved allowance
+```
+
+#### Project Information
+```clarity
+(get-project-details-by-id (project-id)) → Returns: Project data
+(get-milestone-details-by-id (project-id) (milestone-id)) → Returns: Milestone data
+(is-address-verified-authority (address)) → Returns: Verifier status
+(get-total-projects-count) → Returns: Total registered projects
+```
+
+### Public Functions
+
+#### Token Operations
+```clarity
+(transfer-tokens (amount) (sender) (recipient) (memo))
+(approve-token-allowance (spender) (amount))
+(transfer-tokens-from (amount) (owner) (recipient) (memo))
+```
+
+#### Project Management
+```clarity
+(register-new-restoration-project (location) (area) (type) (latitude) (longitude))
+(verify-project-and-set-carbon-offset (project-id) (carbon-tons))
+```
+
+#### Milestone Management
+```clarity
+(create-milestone-for-project (project-id) (milestone-id) (description) (reward))
+(verify-and-complete-milestone (project-id) (milestone-id))
+```
+
+#### Administrative Functions
+```clarity
+(mint-tokens-for-project (project-id) (amount)) → Contract deployer only
+(add-authorized-verifier (address)) → Contract deployer only
+(remove-authorized-verifier (address)) → Contract deployer only
+```
+
+---
+
+##  Usage Examples
+### Register a Restoration Project
+
+```clarity
+(contract-call? .eco-credit register-new-restoration-project
+  u"Amazon Rainforest Sector 7-B"  ;; Location description
+  u500                              ;; 500 hectares
+  "reforestation"                   ;; Restoration type
+  -3045000                          ;; GPS latitude (microdegrees)
+  -60123000                         ;; GPS longitude (microdegrees)
+)
+```
+
+### Create Project Milestones
+
+```clarity
+;; Milestone 1: Initial planting
+(contract-call? .eco-credit create-milestone-for-project
+  u1                                    ;; Project ID
+  u1                                    ;; Milestone ID
+  u"Plant 10,000 native tree saplings"  ;; Description
+  u100000000                            ;; 100 ECRT reward (6 decimals)
+)
+
+;; Milestone 2: First year growth
+(contract-call? .eco-credit create-milestone-for-project
+  u1
+  u2
+  u"Achieve 80% survival rate after 12 months"
+  u150000000  ;; 150 ECRT reward
+)
+```
+
+### Verify Project (Authorized Verifier Only)
+
+```clarity
+(contract-call? .eco-credit verify-project-and-set-carbon-offset
+  u1      ;; Project ID
+  u500    ;; Estimated 500 tons of carbon offset
+)
+```
+
+### Complete Milestone (Authorized Verifier Only)
+
+```clarity
+(contract-call? .eco-credit verify-and-complete-milestone
+  u1  ;; Project ID
+  u1  ;; Milestone ID
+)
+;; Automatically mints reward tokens to project owner
+```
+
+### Transfer Tokens
+
+```clarity
+(contract-call? .eco-credit transfer-tokens
+  u50000000                      ;; 50 ECRT
+  tx-sender                      ;; From sender
+  'SP2J6ZY48GV1EZ5V2V5RB9MP66SW86PYKKNRV9EJ7  ;; To recipient
+  (some 0x1234)                  ;; Optional memo
+)
+```
+
+---
+
+##  Security Features
+### Input Validation
+-  GPS coordinates range validation (-90° to 90° lat, -180° to 180° lon)
+-  Positive amount assertions
+-  Non-empty string validations
+-  Principal address verification
+-  Zero-address protection
+
+### Access Control
+-  Contract deployer privileges for administrative functions
+-  Authorized verifier registry
+-  Project owner validation for milestones
+-  Sender authentication for transfers
+
+### State Protection
+-  Prevents duplicate verifications
+-  Prevents milestone re-completion
+-  Balance overflow protection through Clarity's native uint handling
+-  Allowance mechanism for controlled spending
+
+---
+
+##  Error Codes
+
+| Code | Constant | Description |
+|------|----------|-------------|
+| u100 | ERROR-UNAUTHORIZED-ACCESS | Caller lacks required permissions |
+| u101 | ERROR-INVALID-PROJECT-OWNER | Caller is not the project owner |
+| u102 | ERROR-INSUFFICIENT-TOKEN-BALANCE | Insufficient tokens for operation |
+| u103 | ERROR-PROJECT-DOES-NOT-EXIST | Referenced project not found |
+| u104 | ERROR-DUPLICATE-PROJECT-REGISTRATION | Project already registered |
+| u105 | ERROR-INVALID-AMOUNT-SPECIFIED | Amount must be greater than zero |
+| u106 | ERROR-PROJECT-NOT-VERIFIED | Project requires verification |
+| u107 | ERROR-PROJECT-ALREADY-VERIFIED | Project already verified |
+| u108 | ERROR-INVALID-GPS-COORDINATES | GPS coordinates out of valid range |
+| u109 | ERROR-TOKEN-TRANSFER-FAILED | Transfer operation failed |
+| u110 | ERROR-MILESTONE-DOES-NOT-EXIST | Referenced milestone not found |
+| u111 | ERROR-MILESTONE-ALREADY-COMPLETED | Milestone already completed |
+| u112 | ERROR-INVALID-VERIFIER-STATUS | Invalid verifier state |
+| u113 | ERROR-INVALID-PRINCIPAL | Invalid principal address |
+| u114 | ERROR-INVALID-STRING-INPUT | String input is empty or invalid |
+
+---
+
+##  Use Cases
+### For Landowners
+- Register restoration projects on owned land
+- Track progress through verifiable milestones
+- Earn ECRT tokens for verified environmental impact
+- Trade carbon credits on secondary markets
+
+### For Environmental Organizations
+- Become authorized verifiers
+- Validate restoration projects
+- Issue carbon offset certifications
+- Support transparent impact measurement
+
+### For Carbon Credit Buyers
+- Purchase verified carbon offsets
+- Support real restoration projects
+- Track geographic impact
+- Ensure transparency through blockchain verification
+
+### For Investors
+- Hold ECRT tokens as green assets
+- Support environmental restoration economically
+- Trade carbon credits
+- Participate in the regenerative economy
+
+---
+
+##  GPS Coordinate Format
+Coordinates are stored as **microdegrees** (degrees × 1,000,000) as integers:
+
+### Conversion Examples
+```
+Real: 40.7128° N → Stored: 40712800
+Real: -74.0060° W → Stored: -74006000
+Real: -3.0450° S → Stored: -3045000
+```
+
+### Valid Ranges
+- **Latitude**: -90,000,000 to 90,000,000 (90°S to 90°N)
+- **Longitude**: -180,000,000 to 180,000,000 (180°W to 180°E)
+
+---
+
+##  Deployment
+### Prerequisites
+- Stacks blockchain node access
+- Clarity CLI tools
+- Sufficient STX for deployment
+
+### Deployment Steps
+
+1. **Compile the Contract**
+```bash
+clarity-cli check eco-credit.clar
+```
+
+2. **Deploy to Testnet**
+```bash
+stx deploy eco-credit.clar --network testnet
+```
+
+3. **Verify Deployment**
+```bash
+stx call-read-only <contract-address> get-token-name
+```
+
+4. **Register Initial Verifiers**
+```bash
+stx call <contract-address> add-authorized-verifier <verifier-address>
+```
+
+---
+
+##  Token Economics
+### Minting Model
+- Tokens minted only for verified projects
+- Milestone-based distribution
+- Contract deployer controls minting
+- No maximum supply cap (scales with verified impact)
+
+### Token Flow
+```
+1. Project Registration → No tokens
+2. Project Verification → Ready for minting
+3. Milestone Creation → Reward allocation defined
+4. Milestone Completion → Tokens minted to project owner
+5. Token Transfer → Freely tradeable
+```
+---
+
+##  Governance
+### Contract Deployer Powers
+- Add/remove authorized verifiers
+- Mint tokens for verified projects
+- Administrative oversight
+
+### Authorized Verifiers Powers
+- Verify restoration projects
+- Set carbon offset estimates
+- Complete project milestones
+- Trigger token rewards
+
+### Project Owners Powers
+- Register projects
+- Create milestones
+- Receive token rewards
+- Transfer earned tokens
+
+---
+
+##  Event Logging
+All significant actions emit events with structured data:
+
+```clarity
+{
+  event-type: "token-transfer-completed",
+  from-address: principal,
+  to-address: principal,
+  amount-transferred: uint,
+  transaction-memo: optional-buffer,
+  block-height: uint
+}
+```
+
+Event types include:
+- `token-transfer-completed`
+- `allowance-approved`
+- `delegated-transfer-completed`
+- `restoration-project-registered`
+- `project-verification-completed`
+- `tokens-minted-for-verified-project`
+- `milestone-created-for-project`
+- `milestone-verified-tokens-awarded`
+- `verifier-authorization-granted`
+- `verifier-authorization-revoked`
+
+---
